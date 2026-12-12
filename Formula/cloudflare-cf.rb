@@ -1,8 +1,8 @@
 class CloudflareCf < Formula
   desc "Unified CLI for the Cloudflare API (DNS, zones, Workers, R2, KV)"
   homepage "https://developers.cloudflare.com/"
-  url "https://registry.npmjs.org/cf/-/cf-1.0.0.tgz"
-  sha256 "05ec9bdfff58e45071ad28f0687f98b20b6b10be8f086b12bcf5b093121372c7"
+  url "https://registry.npmjs.org/cf/-/cf-1.1.0.tgz"
+  sha256 "c182ed45982e23f50ee88f0c75602b8a40d775a6b847f2b7c4f05fe78dc1e081"
   license "MIT"
 
   # Upstream publishes only the bundled `dist/` to npm — there is no public
