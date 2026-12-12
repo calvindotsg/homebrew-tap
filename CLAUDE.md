@@ -16,8 +16,8 @@ Casks/                          Homebrew cask definitions (.rb)
 .github/dependabot.yml          Weekly refresh of the workflows' action SHA pins
 ```
 
-**Every write to `main` goes through a pull request.** No workflow pushes to `main`
-any more, and **all seven jobs across the three credential-bearing workflows**
+**Every write to `main` goes through a pull request.** No workflow pushes to `main`,
+and **all nine jobs across the four credential-bearing workflows**
 (`livecheck.yml`, `livecheck-casks.yml`, `update-formula.yml`, `update-cask.yml`)
 declare `permissions: {}`, with the tap PAT named explicitly by the few steps that
 publish. The two exceptions are deliberate and are not credential-bearing:
@@ -34,7 +34,7 @@ Tap name `calvindotsg/tap` maps to this repo via Homebrew's `homebrew-` prefix c
 3. Create `Formula/<name>.rb` following existing formulas as template
 4. For Python formulas: generate resource stanzas with `brew update-python-resources` or PyPI lookup
 5. Test: `brew install --build-from-source calvindotsg/tap/<name>`
-6. Commit and push
+6. Commit on a branch and open a PR
 7. Add a `bump-tap` job to the source repo's `release.yml` (copy from `calvindotsg/mac-upkeep/.github/workflows/release.yml`, change `formula`, `url`, `type`)
 
 ## Updating a Formula Version
@@ -84,7 +84,7 @@ It resolves the PR from `workflow_run.head_sha` (matched against `headRefOid`) a
 3. Copy it into Homebrew's own tap clone first — `cp Casks/<name>.rb "$(brew --repo calvindotsg/tap)/Casks/"` — since that is a *different directory* from this git checkout and `brew audit` on a loose path is disabled
 4. Test: `brew style`, `brew audit --cask`, `brew livecheck --cask --debug`, then `brew fetch --cask calvindotsg/tap/<name>` (downloads and verifies the pinned sha256 end-to-end). Omit `--new` — it runs homebrew-cask notability checks that are irrelevant to a personal tap
 5. Remove the untracked test copy before the post-merge `git -C "$(brew --repo calvindotsg/tap)" pull`, or that pull conflicts
-6. Commit and push; install via `brew install --cask` after merge
+6. Commit on a branch and open a PR; install via `brew install --cask` after it merges
 
 ## Updating a Cask Version
 
@@ -96,11 +96,11 @@ Leave `version` empty to auto-detect via `brew livecheck`. Without `-f dry_run=f
 
 Note: `update-cask.yml` now **fails closed for any cask other than firefoo**, because its SHA step hardcodes Firefoo's download-URL pattern and would otherwise write the checksum of a 404 body into some other cask. A self-updating cask (`auto_updates true`) deliberately bypasses it, and `brew livecheck --cask` surfaces new versions for a human to act on; `littlebird` did, until its removal on 2026-10-13.
 
-**Non-auto-updating casks do NOT go through this workflow.** They are bumped automatically by the `bump-casks` job in `livecheck.yml` (see below), which derives everything from the cask's own `url` and `livecheck` stanzas. This supersedes the previous instruction to generalize `update-cask.yml`'s SHA step first — that is no longer a prerequisite. `update-cask.yml` remains a firefoo-only manual escape hatch.
+**Non-auto-updating casks do NOT go through this workflow.** They go through the `bump-casks` job in `livecheck-casks.yml` (below), which derives everything from the cask's own `url` and `livecheck` stanzas. `update-cask.yml` is a firefoo-only manual escape hatch.
 
 ### Cask auto-bump (`livecheck-casks.yml`)
 
-Casks cannot ride the `bump` job: [`dawidd6/action-homebrew-bump-formula@v11`](https://github.com/dawidd6/action-homebrew-bump-formula) is **formula-only** — it has no `cask:` input. It lives in its own workflow file rather than as a fourth job in `livecheck.yml`, deliberately: the formula lane goes red for unrelated reasons and on a different cadence (an `opensrc` release makes `bump` red until a human updates the Intel stanza), and a chronically-red formula lane is the worst possible background against which to notice a *first-ever* red cask lane — which is the only artifact verification this tap has. Separate workflows get separate run statuses and notifications. It runs `bump-casks`, running `brew livecheck --cask --newer-only --json` into `brew bump-cask-pr --write-only --commit`, verifying the downloaded artifact, and only then pushing the branch and opening the PR.
+Casks cannot ride the `bump` job: [`dawidd6/action-homebrew-bump-formula@v11`](https://github.com/dawidd6/action-homebrew-bump-formula) is **formula-only** — it has no `cask:` input. It lives in its own workflow file rather than as another job in `livecheck.yml`, deliberately: the formula lane goes red for unrelated reasons and on a different cadence (an `opensrc` release makes `bump` red until a human updates the Intel stanza), and a chronically-red formula lane is the worst possible background against which to notice a *first-ever* red cask lane — which is the only artifact verification this tap has. Separate workflows get separate run statuses and notifications. It runs `bump-casks`, running `brew livecheck --cask --newer-only --json` into `brew bump-cask-pr --write-only --commit`, verifying the downloaded artifact, and only then pushing the branch and opening the PR.
 
 - **Runs on `macos-latest`** because Homebrew has no cask support on Linux at all. Public repo, so the runner minutes are free.
 - **Only casks without `auto_updates true`** belong in its `for cask in …` list. `firefoo` self-updates, so Homebrew deliberately does not own its upgrades (as `littlebird` did until its removal on 2026-10-13). The list is **empty** since `tmog` was removed (2026-10-13, Calvin no longer used it), so the daily `schedule` is off too: a macOS job with nothing to check still bills macOS minutes. Adding a new non-auto-updating cask = append its token to that list **and** add its Developer ID Team Identifier to `expected_team_for` in the verification step **and** restore the `schedule` trigger (`codesign -dv <app> 2>&1 | sed -n 's/^TeamIdentifier=//p'` to read it). A cask with no pinned Team ID fails the job rather than bumping unverified.
