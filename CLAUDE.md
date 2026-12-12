@@ -12,7 +12,7 @@ Casks/                          Homebrew cask definitions (.rb)
                                 → `bump-python-pr` (pymarkdownlnt) and `bump-python-fitdecode`
                                 → `bump-python-fitdecode-pr`
   livecheck-casks.yml           `bump-casks` (non-auto-updating casks); dispatch only while
-                                its list is empty (since tmog's removal, 2026-10-13)
+                                its list is empty
 .github/dependabot.yml          Weekly refresh of the workflows' action SHA pins
 ```
 
@@ -63,7 +63,7 @@ The scope is deliberately limited to third-party formulas by an explicit list �
       -f dry_run=false \
       -R calvindotsg/homebrew-tap
 
-See `## Reusable Patterns` (added in the docs-reusable-patterns PR) for the "scheduled livecheck cron" and "explicit third-party formula list" templates.
+See `## Reusable Patterns` for the "scheduled livecheck cron" and "explicit third-party formula list" templates.
 
 ### CI & Auto-Merge
 
@@ -92,9 +92,9 @@ Manual trigger via Actions UI or CLI:
 
     gh workflow run update-cask.yml -f cask=firefoo -f version=1.6.0 -f dry_run=false
 
-Leave `version` empty to auto-detect via `brew livecheck`. Without `-f dry_run=false` the run only prints the diff and opens no PR. The workflow computes arch-specific SHA256s automatically, then opens a `bump-firefoo-<version>` PR — it no longer pushes to `main`.
+Leave `version` empty to auto-detect via `brew livecheck`. Without `-f dry_run=false` the run only prints the diff and opens no PR. The workflow computes arch-specific SHA256s automatically, then opens a `bump-firefoo-<version>` PR.
 
-Note: `update-cask.yml` now **fails closed for any cask other than firefoo**, because its SHA step hardcodes Firefoo's download-URL pattern and would otherwise write the checksum of a 404 body into some other cask. A self-updating cask (`auto_updates true`) deliberately bypasses it, and `brew livecheck --cask` surfaces new versions for a human to act on; `littlebird` did, until its removal on 2026-10-13.
+`update-cask.yml` **fails closed for any cask other than firefoo**, because its SHA step hardcodes Firefoo's download-URL pattern and would otherwise write the checksum of a 404 body into some other cask. A self-updating cask (`auto_updates true`) deliberately bypasses it, and `brew livecheck --cask` surfaces new versions for a human to act on.
 
 **Non-auto-updating casks do NOT go through this workflow.** They are bumped automatically by the `bump-casks` job in `livecheck.yml` (see below), which derives everything from the cask's own `url` and `livecheck` stanzas. This supersedes the previous instruction to generalize `update-cask.yml`'s SHA step first — that is no longer a prerequisite. `update-cask.yml` remains a firefoo-only manual escape hatch.
 
@@ -103,8 +103,8 @@ Note: `update-cask.yml` now **fails closed for any cask other than firefoo**, be
 Casks cannot ride the `bump` job: [`dawidd6/action-homebrew-bump-formula@v11`](https://github.com/dawidd6/action-homebrew-bump-formula) is **formula-only** — it has no `cask:` input. It lives in its own workflow file rather than as a fourth job in `livecheck.yml`, deliberately: the formula lane goes red for unrelated reasons and on a different cadence (an `opensrc` release makes `bump` red until a human updates the Intel stanza), and a chronically-red formula lane is the worst possible background against which to notice a *first-ever* red cask lane — which is the only artifact verification this tap has. Separate workflows get separate run statuses and notifications. It runs `bump-casks`, running `brew livecheck --cask --newer-only --json` into `brew bump-cask-pr --write-only --commit`, verifying the downloaded artifact, and only then pushing the branch and opening the PR.
 
 - **Runs on `macos-latest`** because Homebrew has no cask support on Linux at all. Public repo, so the runner minutes are free.
-- **Only casks without `auto_updates true`** belong in its `for cask in …` list. `firefoo` self-updates, so Homebrew deliberately does not own its upgrades (as `littlebird` did until its removal on 2026-10-13). The list is **empty** since `tmog` was removed (2026-10-13, Calvin no longer used it), so the daily `schedule` is off too: a macOS job with nothing to check still bills macOS minutes. Adding a new non-auto-updating cask = append its token to that list **and** add its Developer ID Team Identifier to `expected_team_for` in the verification step **and** restore the `schedule` trigger (`codesign -dv <app> 2>&1 | sed -n 's/^TeamIdentifier=//p'` to read it). A cask with no pinned Team ID fails the job rather than bumping unverified.
-- The job pushes `bump-<cask>-<version>` branches itself (`--write-only --commit` writes and commits but opens nothing), normalising characters that are not valid in a ref — a `version,build` composite (tmog's, while it was here) among them. The `bump-` prefix keeps them inside `automerge.yml`'s pre-filter.
+- **Only casks without `auto_updates true`** belong in its `for cask in …` list. `firefoo` self-updates, so Homebrew deliberately does not own its upgrades. While the list is **empty** the daily `schedule` is off: a macOS job with nothing to check still bills macOS minutes. Adding a new non-auto-updating cask = append its token to that list **and** add its Developer ID Team Identifier to `expected_team_for` in the verification step **and** restore the `schedule` trigger (`codesign -dv <app> 2>&1 | sed -n 's/^TeamIdentifier=//p'` to read it). A cask with no pinned Team ID fails the job rather than bumping unverified.
+- The job pushes `bump-<cask>-<version>` branches itself (`--write-only --commit` writes and commits but opens nothing), normalising characters that are not valid in a ref — a `version,build` composite among them. The `bump-` prefix keeps them inside `automerge.yml`'s pre-filter.
 - When a cask is already current, `--newer-only` returns `[]`, `jq` yields empty, and the loop logs "already current" and exits 0.
 - **Verify the bundle the cask *installs*, not whichever `.app` the image lists first.** Code signing is a property of a bundle, not of its path, so a renamed copy of the vendor's own genuine app passes `codesign`, `spctl` and the Team ID check while `app "…"` installs a different one — forgeable without any signing identity. The job resolves the name from the cask's own stanza: `brew info --json=v2 --cask <token> | jq -r '[.casks[0].artifacts[] | .app[]? | select(type == "string")][0]'`.
 
@@ -119,7 +119,7 @@ The job is fail-closed by design, so a red run means *either* the vendor rotated
 4. Confirm notarization independently: `spctl -a -t open --context context:primary-signature -v <App>.app` should report `source=Notarized Developer ID`.
 5. Only then update `expected_team_for` in `livecheck.yml`, in a PR that records *why* in the commit body.
 
-Until it is resolved the cask simply does not bump, which is the safe direction. (`tmog` was pinned to `25BPDA4NQ3`, Developer ID Application: David Plummer, until its removal on 2026-10-13.)
+Until it is resolved the cask simply does not bump, which is the safe direction.
 
 ## Service Formulas
 
@@ -138,7 +138,7 @@ Templates in this tap worth copying/adapting into other Homebrew taps or formula
 - **Service formula (launchd via `service do`)** — see `Formula/mac-upkeep.rb`. Cron DSL accepts only single ints per field (see Non-Obvious Constraints below).
 - **Auto-bump via source-repo dispatch** — see `.github/workflows/update-formula.yml` + source-repo `bump-tap` job pattern (`calvindotsg/mac-upkeep/.github/workflows/release.yml`). For Calvin-owned formulas. **Copy the whole shape, not just the happy path:** every `client_payload` field is attacker-supplied to the workflow and lands in a file path, a shell command and Ruby source, so validate each against an expected shape and an allowlisted host before use; do the file rewrites with callable `re.subn` replacements and assert the match count; and keep the job that `pip install`s the dispatched URL in a *different job* from the one holding the publish credential.
 - **Scheduled livecheck cron (third-party)** — see `.github/workflows/livecheck.yml`. `dawidd6/action-homebrew-bump-formula` with `livecheck: true`. Daily 07:00 UTC. For formulas whose source repos Calvin doesn't control. **Two requirements travel with this pattern:** set `permissions: {}` on every job (see Non-Obvious Constraints — `setup-homebrew` otherwise hands a writable token to any upstream code the job runs), and split a PyPI-sourced formula's bump into a credential-free `--write-only` job plus a publishing job, since resource regeneration executes upstream build backends.
-- **Explicit third-party `formula:` list in livecheck** — scope the cron to non-Calvin-owned formulas by enumerating them (currently `opensrc` and `cloudflare-cf` in the `bump` job, the npm one behind the 24 h publish cooldown in its `lane` step, as `grok-bot-cli` was until its removal on 2026-10-14; `pymarkdownlnt` has its own `bump-python` job, and `fitdecode` its copy, `bump-python-fitdecode`). Avoids races with the `repository_dispatch` path used by Calvin-owned formulas.
+- **Explicit third-party `formula:` list in livecheck** — scope the cron to non-Calvin-owned formulas by enumerating them (currently `opensrc` and `cloudflare-cf` in the `bump` job, the npm one behind the 24 h publish cooldown in its `lane` step; `pymarkdownlnt` has its own `bump-python` job, and `fitdecode` its copy, `bump-python-fitdecode`). Avoids races with the `repository_dispatch` path used by Calvin-owned formulas.
 - **`brew test-bot` PR CI** — see `.github/workflows/tests.yml`. Canonical `tap-new` template (ubuntu + macOS matrix); builds only changed formulae. Gates the auto-merge below.
 - **Auto-merge `bump-*` PRs with branch deletion** — see `.github/workflows/automerge.yml`. `workflow_run`-gated on test-bot success; squash + `--delete-branch`. Stops the stale-branch non-fast-forward failures that pile up when livecheck bump PRs go unmerged. **Authorize on the commit, never on the branch name.** A `workflow_run` job is privileged, and `head_branch` is a string any outsider can choose; `gh pr list --head` matches it across repositories, so a name-keyed lookup can resolve to a different PR than the one whose tests passed. Resolve by `headRefOid == workflow_run.head_sha`, check `head_repository.full_name == github.repository`, and pass `--match-head-commit`. Keep the `startsWith(head_branch, 'bump-')` condition as a cheap pre-filter only.
 
