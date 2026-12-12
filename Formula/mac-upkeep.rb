@@ -3,8 +3,8 @@ class MacUpkeep < Formula
 
   desc "Automated macOS maintenance CLI (TOML-driven, weekly scheduler)"
   homepage "https://github.com/calvindotsg/mac-upkeep"
-  url "https://github.com/calvindotsg/mac-upkeep/archive/refs/tags/v4.3.0.tar.gz"
-  sha256 "82ec405dcb615e6ce389c412af67ab2440146a965a082b0667d3064d94e5395c"
+  url "https://github.com/calvindotsg/mac-upkeep/archive/refs/tags/v4.3.1.tar.gz"
+  sha256 "bf7f05da20b9b556f0a166aade633047f59c54592ee6dbf97f061ec499716c29"
   license "MIT"
 
   depends_on "python@3.13"
