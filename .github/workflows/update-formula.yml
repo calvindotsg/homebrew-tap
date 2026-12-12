@@ -96,7 +96,7 @@ jobs:
       # Homebrew rather than actions/setup-python: resource regeneration is now done
       # by `brew update-python-resources`, which needs brew and a python keg. The
       # small rewrites below use the runner's preinstalled python3 and stdlib only.
-      - uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+      - uses: Homebrew/actions/setup-homebrew@b5774e604ae5b43db5b6eb59a831cb604f1ce660 # 2026.12.07.1
         if: env.TYPE == 'python'
 
       - name: Prepare Homebrew
