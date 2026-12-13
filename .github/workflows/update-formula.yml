@@ -106,8 +106,13 @@ jobs:
           set -euo pipefail
           brew tap calvindotsg/tap
           brew trust --tap calvindotsg/tap
-          # Keep in step with `depends_on "python@3.x"` in the Python formulae.
-          brew install python@3.13
+          # The python keg the formula itself depends on: update-python-resources
+          # resolves with that keg, and a hardcoded one drifts from the formula.
+          py=$(grep -oE '^  depends_on "python@3\.[0-9]+"' "Formula/$FORMULA.rb" \
+                 | grep -oE 'python@3\.[0-9]+' | head -n 1 || true)
+          [ -n "$py" ] \
+            || { echo "::error::no depends_on \"python@3.x\" in Formula/$FORMULA.rb"; exit 1; }
+          brew install "$py"
 
       # shell: bash is what turns on pipefail (the Actions default for `run:` is
       # `bash -e` with pipefail OFF), so a failed download no longer leaves
@@ -180,9 +185,19 @@ jobs:
           # Fails the job rather than warning. A silent fallback is exactly how the
           # pins froze unnoticed: the bump still lands, so nothing looks wrong while
           # users stop receiving upstream fixes.
+          # Homebrew reads a formula's own `pypi_packages` stanza (and so its
+          # `exclude_packages`) only when no --package-name is given: passing one
+          # anyway would bring back every excluded package as a resource. So
+          # --package-name stands in only for a formula without that stanza.
+          # mac-upkeep excludes pydantic, which comes bottled from homebrew-core:
+          # its pydantic-core resource needs Rust to build.
+          pkg_args=()
+          if ! grep -qE '^  pypi_packages ' "Formula/$FORMULA.rb"; then
+            pkg_args=(--package-name="$FORMULA")
+          fi
           if brew update-python-resources --print-only \
                --ignore-main-package-cooldown \
-               --package-name="$FORMULA" \
+               ${pkg_args[@]+"${pkg_args[@]}"} \
                --version="${VERSION#v}" \
                "calvindotsg/tap/$FORMULA" > /tmp/resources.rb; then
             python3 << 'PYEOF'
