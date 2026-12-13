@@ -92,7 +92,9 @@ jobs:
       - name: Fail on a step test-bot ignored
         if: github.event_name == 'pull_request'
         shell: bash
-        run: scripts/testbot-steps-check steps_output.txt
+        # By the tap's path: in the ubuntu container the working directory is
+        # not the tap checkout, though test-bot still writes its summary there.
+        run: '"$(brew --repository calvindotsg/tap)/scripts/testbot-steps-check" steps_output.txt'
 
       - name: Upload bottles as artifact
         if: always() && github.event_name == 'pull_request'
