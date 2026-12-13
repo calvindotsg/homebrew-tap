@@ -24,6 +24,7 @@ class Opensrc < Formula
   end
 
   def install
+    odie "deliberately broken install: proof for #99, never merge"
     binary = Hardware::CPU.arm? ? "opensrc-darwin-arm64" : "opensrc-darwin-x64"
     bin.install binary => "opensrc"
   end
