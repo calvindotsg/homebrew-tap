@@ -3,8 +3,8 @@ class MacUpkeep < Formula
 
   desc "Automated macOS maintenance CLI (TOML-driven, weekly scheduler)"
   homepage "https://github.com/calvindotsg/mac-upkeep"
-  url "https://github.com/calvindotsg/mac-upkeep/archive/refs/tags/v4.3.3.tar.gz"
-  sha256 "0760bdee6188b59f062a03ec42a57c65edef9c8463cd8bd0f966fb99807fa44e"
+  url "https://github.com/calvindotsg/mac-upkeep/archive/refs/tags/v4.3.4.tar.gz"
+  sha256 "4a3bb67849331d45ac9b643dc4e56d002247824b11d8631ff93596e05853c6e9"
   license "MIT"
 
   # pydantic comes bottled from homebrew-core rather than as a resource: typer
