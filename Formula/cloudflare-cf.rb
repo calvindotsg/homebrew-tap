@@ -40,7 +40,8 @@ class CloudflareCf < Formula
     assert_match version.to_s, shell_output("#{bin}/cf --version")
 
     # `dns` is the subcommand this formula is installed for; assert the command
-    # tree is present without needing credentials.
-    assert_match "DNS management API", shell_output("#{bin}/cf dns --help")
+    # tree is present without needing credentials. Match a subcommand name, not
+    # the help's prose: 1.0.0 dropped the "DNS management API" description line.
+    assert_match "cf dns records", shell_output("#{bin}/cf dns --help")
   end
 end

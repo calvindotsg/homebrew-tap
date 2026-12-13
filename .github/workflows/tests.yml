@@ -75,8 +75,26 @@ jobs:
 
       - run: brew test-bot --only-tap-syntax
 
+      # test-bot writes its step summary to steps_output.txt; every earlier
+      # test-bot step wrote one too, so clear it first and a missing file then
+      # means --only-formulae never reached its summary.
+      - name: Clear test-bot's step summary
+        if: github.event_name == 'pull_request'
+        run: rm -f steps_output.txt
+
       - run: brew test-bot --only-formulae
         if: github.event_name == 'pull_request'
+
+      # test-bot ignores a failed install, linkage or test of a changed formula
+      # that is neither new nor bottled: every formula in this tap. The job
+      # stayed green and automerge landed broken bumps (issue #99). Fail on any
+      # ignored step but the opportunistic linkage check Homebrew always ignores.
+      - name: Fail on a step test-bot ignored
+        if: github.event_name == 'pull_request'
+        shell: bash
+        # By the tap's path: in the ubuntu container the working directory is
+        # not the tap checkout, though test-bot still writes its summary there.
+        run: '"$(brew --repository calvindotsg/tap)/scripts/testbot-steps-check" steps_output.txt'
 
       - name: Upload bottles as artifact
         if: always() && github.event_name == 'pull_request'
