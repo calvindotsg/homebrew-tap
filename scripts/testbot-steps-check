@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Fail when `brew test-bot --only-formulae` ignored a failed step (issue #99).
+#
+#   scripts/testbot-steps-check [steps_output.txt]
+#
+# test-bot sets `ignore_failures` for a changed formula that is neither new nor bottled
+# (test_bot/formulae.rb), which is every formula in this tap. A failed `brew install`, `brew linkage --test`
+# or `brew test` then prints "Warning: N failed step(s) ignored!" and the job still exits 0, so a broken bump
+# auto-merges. test-bot writes the same summary to steps_output.txt in its working directory
+# (test_bot/test_runner.rb): "All steps passed!", or a "Warning: ... ignored!" block and/or an
+# "Error: ...!" block, each followed by one trimmed command per line.
+#
+# One ignored step stays allowed: `brew linkage --cached --test --strict`, the opportunistic-linkage check that
+# test-bot ignores for every formula, bottled ones included, unless --test-default-formula is set.
+#
+# The caller removes steps_output.txt before running test-bot, so a missing file means test-bot did not get as
+# far as its summary, and that fails too. macOS bash 3.2: no mapfile, no associative arrays.
+
+set -u
+file="${1:-steps_output.txt}"
+
+if [ ! -f "$file" ]; then
+  echo "::error::test-bot wrote no $file: its step summary is missing, so nothing proves the formulae passed"
+  exit 1
+fi
+
+first="$(head -n 1 "$file")"
+if [ "$first" = "All steps passed!" ]; then
+  echo "test-bot: All steps passed!"
+  exit 0
+fi
+
+rc=0 section="" seen=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in
+    "Warning: "*" ignored!") section=ignored; echo "$line"; continue ;;
+    "Error: "*"!")           section=failed;  echo "$line"; rc=1; continue ;;
+    "") continue ;;
+  esac
+  case "$section" in
+    ignored)
+      case "$line" in
+        "brew linkage --cached --test --strict "*)
+          echo "allowed (opportunistic linkage, ignored for every formula): $line" ;;
+        *)
+          echo "::error::test-bot ignored a failed step: $line"; seen=$((seen + 1)); rc=1 ;;
+      esac ;;
+    failed)
+      echo "::error::test-bot step failed: $line" ;;
+    *)
+      echo "::error::unexpected line in $file: $line"; rc=1 ;;
+  esac
+done < "$file"
+
+if [ -z "$section" ]; then
+  echo "::error::$file holds neither \"All steps passed!\" nor a Warning or Error block"; exit 1
+fi
+if [ "$rc" = 0 ]; then
+  echo "test-bot: no failed step beyond the allowed opportunistic-linkage check"
+elif [ "$seen" -gt 0 ]; then
+  echo "A formula changed in this PR failed a step that test-bot ignores for unbottled formulae (issue #99)."
+fi
+exit "$rc"

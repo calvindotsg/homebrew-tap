@@ -112,6 +112,8 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 testbot_setup() { brew test-bot --tap=calvindotsg/tap --only-cleanup-before && brew test-bot --tap=calvindotsg/tap --only-setup; }
 testbot_syntax() { brew test-bot --tap=calvindotsg/tap --only-tap-syntax; }
 testbot_formulae() { brew test-bot --tap=calvindotsg/tap --only-formulae; }
+# test-bot exits 0 after a failed step it ignored (every unbottled formula: issue #99); its summary file says so.
+testbot_steps() { scripts/testbot-steps-check steps_output.txt; }
 rules_pinned() { [ "$("$PY" -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' scripts/gate/gate-rules.py)" = "$(cut -d' ' -f1 scripts/gate/gate-rules.sha256)" ]; }
 
 check    "arch-consistency"                 "linux"       ""  arch_consistency
@@ -120,7 +122,10 @@ ci_check "brew test-bot --only-tap-syntax"  "linux macos"     testbot_syntax
 if [ "${GITHUB_EVENT_NAME:-}" = push ]; then
   applies "linux macos" && [ "$RUNNER" != local ] && echo "out    brew test-bot --only-formulae (push run: CI skips it too)"
 else
+  # Earlier test-bot rows wrote steps_output.txt too; clear it so the steps row reads --only-formulae's own.
+  [ "$RUNNER" != local ] && rm -f steps_output.txt
   ci_check "brew test-bot --only-formulae"  "linux macos"     testbot_formulae
+  ci_check "test-bot ignored no failed step" "linux macos"    testbot_steps
 fi
 [ "$RUNNER" = local ] && echo "out    brew test-bot rows (CI only: they test the tapped checkout; see the header)"
 check    "gate-rules.py matches its pin"    "linux"       ""  rules_pinned
