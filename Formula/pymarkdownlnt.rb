@@ -3,8 +3,8 @@ class Pymarkdownlnt < Formula
 
   desc "GitHub Flavored Markdown compliant Markdown linter"
   homepage "https://github.com/jackdewinter/pymarkdown"
-  url "https://files.pythonhosted.org/packages/a9/bc/9e2e1106784eccfb1b8969ee0905ad48d668790cc981c7aee7d097163651/pymarkdownlnt-0.9.42.tar.gz"
-  sha256 "6ff2569ea4196c47b5fccc72606c0bda87e6b566a03474fccef39ed0bf03b9e7"
+  url "https://files.pythonhosted.org/packages/c1/5f/97c38ae44267e00127458891fd57133989c8b363ab7c0d7a97de3681d107/pymarkdownlnt-0.9.43.tar.gz"
+  sha256 "95c5895dd4f41cfc585e0d675c2bdfc2ab22df6da28c0d2b9371f162f1488414"
   license "MIT"
 
   # No `livecheck` block: the Pypi strategy auto-matches files.pythonhosted.org URLs
@@ -56,8 +56,8 @@ class Pymarkdownlnt < Formula
   end
 
   resource "pyyaml" do
-    url "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz"
-    sha256 "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+    url "https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz"
+    sha256 "0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4"
   end
 
   resource "sly" do
@@ -81,8 +81,8 @@ class Pymarkdownlnt < Formula
   end
 
   resource "wcwidth" do
-    url "https://files.pythonhosted.org/packages/ea/01/e5ac23733628a6bbb91913a765fcf55ee8070d8d991bc88fdaaf805052c7/wcwidth-0.9.4.tar.gz"
-    sha256 "fd8d57d3cdfe570e3265c8fab1885c24e34ef40889c0759c0c304a19e9835954"
+    url "https://files.pythonhosted.org/packages/26/a7/47de4acf6d05145685a9c8ac9de666af935a1cf491197e8add76d4c4f21d/wcwidth-0.9.6.tar.gz"
+    sha256 "17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c"
   end
 
   def install
