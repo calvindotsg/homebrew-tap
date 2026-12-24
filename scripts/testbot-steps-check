@@ -8,7 +8,8 @@
 # or `brew test` then prints "Warning: N failed step(s) ignored!" and the job still exits 0, so a broken bump
 # auto-merges. test-bot writes the same summary to steps_output.txt in its working directory
 # (test_bot/test_runner.rb): "All steps passed!", or a "Warning: ... ignored!" block and/or an
-# "Error: ...!" block, each followed by one trimmed command per line.
+# "Error: ...!" block, each followed by one trimmed command per line. Homebrew/brew b60254d6 (22 Dec 2026)
+# dropped the exclamation marks ("All steps passed."), so both wordings are accepted, and nothing else.
 #
 # One ignored step stays allowed: `brew linkage --cached --test --strict`, the opportunistic-linkage check that
 # test-bot ignores for every formula, bottled ones included, unless --test-default-formula is set.
@@ -25,16 +26,17 @@ if [ ! -f "$file" ]; then
 fi
 
 first="$(head -n 1 "$file")"
-if [ "$first" = "All steps passed!" ]; then
-  echo "test-bot: All steps passed!"
-  exit 0
-fi
+case "$first" in
+  "All steps passed!"|"All steps passed.") echo "test-bot: $first"; exit 0 ;;
+esac
 
 rc=0 section="" seen=0
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in
-    "Warning: "*" ignored!") section=ignored; echo "$line"; continue ;;
-    "Error: "*"!")           section=failed;  echo "$line"; rc=1; continue ;;
+    "Warning: "*" ignored!"|"Warning: "*" failed step ignored"|"Warning: "*" failed steps ignored")
+      section=ignored; echo "$line"; continue ;;
+    "Error: "*"!"|"Error: "*" failed step"|"Error: "*" failed steps")
+      section=failed;  echo "$line"; rc=1; continue ;;
     "") continue ;;
   esac
   case "$section" in
@@ -53,7 +55,7 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < "$file"
 
 if [ -z "$section" ]; then
-  echo "::error::$file holds neither \"All steps passed!\" nor a Warning or Error block"; exit 1
+  echo "::error::$file holds neither \"All steps passed\" nor a Warning or Error block"; exit 1
 fi
 if [ "$rc" = 0 ]; then
   echo "test-bot: no failed step beyond the allowed opportunistic-linkage check"
