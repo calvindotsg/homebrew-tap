@@ -7,7 +7,7 @@
        src="https://raw.githubusercontent.com/calvindotsg/.github/main/social-preview/images/homebrew-tap.png">
 </picture>
 
-Personal Homebrew tap for calvindotsg. It holds my own mac-upkeep, a few third-party CLIs I rely on, and one cask.
+A personal tap that makes mac-upkeep and the third-party CLIs I rely on a one-line install. It also holds one cask.
 
 ## Install
 
